@@ -12,9 +12,9 @@ Se incluye el archivo original `global_power_plant_database.csv` utilizado en la
 
 ## Dashboard público
 
-**Enlace de Streamlit:** [COMPLETAR TRAS PUBLICAR]
+**Enlace de Streamlit:** https://centrales-electricas-unad.streamlit.app/
 
-**Captura de pantalla del dashboard:** Agregar captura del sitio publicado en `captura_dashboard.png` y reemplazar el marcador siguiente:
+**Captura de pantalla del dashboard:** 
 
 `![Dashboard en funcionamiento](captura_dashboard.png)`
 
