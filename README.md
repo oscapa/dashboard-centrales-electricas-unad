@@ -16,7 +16,7 @@ Se incluye el archivo original `global_power_plant_database.csv` utilizado en la
 
 **Captura de pantalla del dashboard:** 
 
-`![Dashboard en funcionamiento](captura_dashboard.png)`
+![Dashboard en funcionamiento](captura_dashboard.png)
 
 ## Hallazgos principales
 
