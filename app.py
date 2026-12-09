@@ -150,7 +150,7 @@ Se estudió una base internacional de centrales eléctricas que identifica su ub
 
 **¿Qué encontré?**
 
-En el conjunto original hay numerosas centrales hidroeléctricas, solares y eólicas. Sin embargo, las tecnologías tienen tamaños muy distintos: varias instalaciones pequeñas pueden aportar menos capacidad que una sola central grande. También encontramos que una gran parte de las centrales tiene capacidades relativamente bajas, mientras que algunas muy grandes elevan el promedio general. Además, la capacidad instalada y la generación estimada suelen aumentar juntas, aunque esa relación no permite asegurar cuánto generará una central específica.
+En el conjunto original hay numerosas centrales hidroeléctricas, solares y eólicas. Sin embargo, las tecnologías tienen tamaños muy distintos: varias instalaciones pequeñas pueden aportar menos capacidad que una sola central grande. También encontramos que una gran parte de las centrales tiene capacidades relativamente bajas, mientras que algunas muy grandes elevan el promedio general. Además, se encontró una relación estadística fuerte (0,91) entre la capacidad instalada y la generación estimada. Esto significa que las centrales de mayor capacidad suelen presentar valores más altos de generación estimada. Sin embargo, esta relación no demuestra causalidad: aumentar la capacidad instalada no garantiza automáticamente una mayor producción de electricidad. También influyen las horas de operación, la disponibilidad de los equipos y las condiciones del recurso energético.
 
 **¿Qué significa?**
 
