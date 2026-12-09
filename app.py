@@ -31,17 +31,35 @@ if missing:
     st.error(f"Faltan columnas requeridas en el CSV: {', '.join(sorted(missing))}")
     st.stop()
 
-# Filtros interactivos. Siempre afectan a tabla, métricas y gráficos.
+# Se conservan los valores originales del CSV; los nombres visibles se traducen.
+labels_fuel = {
+    'Hydro': 'Hidroeléctrica', 'Solar': 'Solar', 'Wind': 'Eólica',
+    'Coal': 'Carbón', 'Gas': 'Gas', 'Oil': 'Petróleo',
+    'Nuclear': 'Nuclear', 'Biomass': 'Biomasa', 'Waste': 'Residuos',
+    'Geothermal': 'Geotérmica', 'Storage': 'Almacenamiento',
+    'Cogeneration': 'Cogeneración', 'Petcoke': 'Coque de petróleo',
+    'Other': 'Otras', 'Wave and Tidal': 'Olas y mareas',
+    'Sin dato': 'Sin dato'
+}
+def nombre_fuel(valor):
+    return labels_fuel.get(valor, valor)
+
+# Incluimos la categoría faltante para no excluir 3 centrales sin fuel1.
+df['fuente_filtro'] = df['fuel1'].fillna('Sin dato')
+
+# Filtros interactivos: afectan la tabla, las métricas y las gráficas.
 st.sidebar.header("Explorar los datos")
-fuels = sorted(df['fuel1'].dropna().unique().tolist())
-selected_fuels = st.sidebar.multiselect('Fuente de generación', fuels, default=fuels)
+fuels = sorted(df['fuente_filtro'].unique().tolist(), key=nombre_fuel)
+selected_fuels = st.sidebar.multiselect(
+    'Fuente de generación', fuels, default=fuels, format_func=nombre_fuel
+)
 country_options = ['Todos los países'] + sorted(df['country_long'].dropna().unique().tolist())
 country = st.sidebar.selectbox('País', country_options)
 max_capacity = float(df['capacity_mw'].max())
 capacity_limit = st.sidebar.slider('Capacidad máxima por central (MW)', min_value=1, max_value=int(np.ceil(max_capacity)), value=int(np.ceil(max_capacity)), step=1)
 st.sidebar.caption('Los filtros actualizan los resultados de las secciones Explorar, Gráficos y Hallazgos.')
 
-subset = df[df['fuel1'].isin(selected_fuels) & df['capacity_mw'].le(capacity_limit)].copy()
+subset = df[df['fuente_filtro'].isin(selected_fuels) & df['capacity_mw'].le(capacity_limit)].copy()
 if country != 'Todos los países':
     subset = subset[subset['country_long'] == country]
 
@@ -58,9 +76,13 @@ with view[0]:
     columns[1].metric('Capacidad promedio', f'{avg:,.1f} MW' if count else 'Sin datos')
     columns[2].metric('Desviación estándar', f'{sd:,.1f} MW' if count > 1 else 'No calculable')
     columns[3].metric('Capacidad total', f'{total:,.0f} MW')
-    st.dataframe(subset[['country_long', 'name', 'fuel1', 'capacity_mw', 'estimated_generation_gwh']].rename(columns={
-        'country_long':'País', 'name':'Central', 'fuel1':'Tecnología', 'capacity_mw':'Capacidad (MW)',
-        'estimated_generation_gwh':'Generación estimada (GWh)'}), use_container_width=True, hide_index=True)
+    tabla = subset[['country_long', 'name', 'fuente_filtro', 'capacity_mw', 'estimated_generation_gwh']].copy()
+    tabla['fuente_filtro'] = tabla['fuente_filtro'].map(nombre_fuel)
+    tabla = tabla.rename(columns={
+        'country_long':'País', 'name':'Central', 'fuente_filtro':'Tecnología',
+        'capacity_mw':'Capacidad (MW)', 'estimated_generation_gwh':'Generación estimada (GWh)'
+    })
+    st.dataframe(tabla, use_container_width=True, hide_index=True)
 
 with view[1]:
     st.subheader('Visualizaciones interactivas')
@@ -69,7 +91,8 @@ with view[1]:
     else:
         a,b = st.columns(2)
         with a:
-            counts = subset['fuel1'].fillna('Sin dato').value_counts()
+            counts = subset['fuente_filtro'].value_counts()
+            counts.index = [nombre_fuel(x) for x in counts.index]
             fig, ax = plt.subplots(figsize=(8, 5))
             sns.barplot(x=counts.values, y=counts.index, color='#2676A8', ax=ax)
             ax.set(title='Cantidad de centrales por tecnología', xlabel='Número de centrales', ylabel='Tecnología')
@@ -79,6 +102,7 @@ with view[1]:
             sns.boxplot(x=subset['capacity_mw'], color='#74ACCA', ax=ax)
             ax.set(title='Distribución de la capacidad de las centrales', xlabel='Capacidad instalada (MW)', ylabel='')
             fig.tight_layout(); st.pyplot(fig); plt.close(fig)
+            st.caption('Las centrales de mayor tamaño comprimen la caja hacia cero. No son necesariamente errores de registro.')
         filtered_scatter = subset[['capacity_mw', 'estimated_generation_gwh']].dropna()
         if not filtered_scatter.empty:
             fig, ax = plt.subplots(figsize=(10, 5))
@@ -87,7 +111,8 @@ with view[1]:
             fig.tight_layout(); st.pyplot(fig); plt.close(fig)
         else:
             st.info('No hay registros de generación estimada para el gráfico de relación.')
-        grouped = subset.groupby('fuel1', dropna=False)['capacity_mw'].sum().sort_values(ascending=False)
+        grouped = subset.groupby('fuente_filtro')['capacity_mw'].sum().sort_values(ascending=False)
+        grouped.index = [nombre_fuel(x) for x in grouped.index]
         fig, ax = plt.subplots(figsize=(10, 5))
         sns.barplot(x=grouped.values, y=grouped.index, color='#E5A347', ax=ax)
         ax.set(title='Capacidad total registrada por tecnología', xlabel='Capacidad instalada total (MW)', ylabel='Tecnología')
@@ -117,6 +142,7 @@ with view[2]:
 
 with view[3]:
     st.subheader('Hallazgos para la toma de decisiones')
+    st.info('El texto resume el conjunto completo del estudio. Los dos gráficos de esta pestaña sí responden a los filtros seleccionados.')
     st.markdown('''
 **¿Qué analicé?**
 
@@ -136,13 +162,15 @@ Para decisiones de planeación energética conviene revisar capacidad total, tam
 ''')
     if not subset.empty:
         col1,col2=st.columns(2)
-        counts=subset['fuel1'].value_counts().head(6)
+        counts=subset['fuente_filtro'].value_counts().head(6)
+        counts.index = [nombre_fuel(x) for x in counts.index]
         with col1:
             fig,ax=plt.subplots(figsize=(7,4))
             sns.barplot(x=counts.values,y=counts.index,color='#277BA8',ax=ax)
             ax.set(title='¿Cuántas centrales hay por tecnología?',xlabel='Cantidad de centrales',ylabel='Tecnología')
             fig.tight_layout(); st.pyplot(fig);plt.close(fig)
-        totals=subset.groupby('fuel1')['capacity_mw'].sum().sort_values(ascending=False).head(6)
+        totals=subset.groupby('fuente_filtro')['capacity_mw'].sum().sort_values(ascending=False).head(6)
+        totals.index = [nombre_fuel(x) for x in totals.index]
         with col2:
             fig,ax=plt.subplots(figsize=(7,4))
             sns.barplot(x=totals.values,y=totals.index,color='#E5A347',ax=ax)
